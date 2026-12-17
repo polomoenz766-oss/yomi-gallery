@@ -11,6 +11,7 @@ const state = {
   sort: 'recent',
   page: 1,
   view: 'home',
+  activeTag: '',
   favorites: new Set(),
   progress: {},
   reader: { id: 0, page: 1, mode: 'paged' }
@@ -28,6 +29,32 @@ const SORTS = {
   title: function (a, b) { return a.title.localeCompare(b.title, 'fr'); },
   pages: function (a, b) { return b.pages - a.pages; }
 };
+
+function buildTagIndex() {
+  const index = new Map();
+  const kinds = [
+    ['tags', 'Tag'],
+    ['parody', 'Parodie'],
+    ['language', 'Langue'],
+    ['artist', 'Artiste'],
+    ['group', 'Groupe'],
+    ['characters', 'Personnage']
+  ];
+  LIBRARY.forEach(function (e) {
+    kinds.forEach(function (k) {
+      const values = Array.isArray(e[k[0]]) ? e[k[0]] : [e[k[0]]];
+      values.forEach(function (v) {
+        if (!v) return;
+        const key = String(v).toLowerCase();
+        if (!index.has(key)) index.set(key, { label: String(v), kind: k[1], ids: new Set() });
+        index.get(key).ids.add(e.id);
+      });
+    });
+  });
+  return index;
+}
+
+const TAG_INDEX = buildTagIndex();
 
 function escapeHtml(text) {
   return String(text)
@@ -64,7 +91,7 @@ function init() {
   searchInput.addEventListener('input', debounce(function () {
     state.query = searchInput.value.trim().toLowerCase();
     state.page = 1;
-    if (state.view === 'detail' || state.view === 'reader') location.hash = '#/';
+    if (state.view === 'detail' || state.view === 'reader' || state.view === 'tag') location.hash = '#/';
     else refresh();
   }, 150));
   app.addEventListener('click', onAppClick);
@@ -158,24 +185,58 @@ function route() {
     window.scrollTo(0, 0);
     return;
   }
+  m = hash.match(/^#\/tag\/(.+)$/);
+  if (m) {
+    let tag = m[1];
+    try { tag = decodeURIComponent(tag); } catch (e) {}
+    renderTag(tag.toLowerCase());
+    window.scrollTo(0, 0);
+    return;
+  }
   state.view = hash === '#/favorites' ? 'favorites' : 'home';
   render();
   window.scrollTo(0, 0);
 }
 
 function filtered() {
-  const source = state.view === 'favorites'
-    ? LIBRARY.filter(function (e) { return state.favorites.has(e.id); })
-    : LIBRARY;
-  const q = state.query;
+  let source = LIBRARY;
+  if (state.view === 'favorites') {
+    source = LIBRARY.filter(function (e) { return state.favorites.has(e.id); });
+  } else if (state.view === 'tag') {
+    source = LIBRARY.filter(function (e) { return state.activeTag && e.tagSet.has(state.activeTag); });
+  }
+  const tokens = state.query ? state.query.split(/\s+/).filter(Boolean) : [];
   const filters = state.filters;
   return source.filter(function (e) {
-    if (q && e.haystack.indexOf(q) === -1) return false;
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (tok.charAt(0) === '-' && tok.length > 1) {
+        if (e.haystack.indexOf(tok.slice(1)) !== -1) return false;
+      } else if (e.haystack.indexOf(tok) === -1) {
+        return false;
+      }
+    }
     for (const f of filters) {
       if (!e.tagSet.has(f)) return false;
     }
     return true;
   }).sort(SORTS[state.sort] || SORTS.recent);
+}
+
+function renderTag(tag) {
+  state.view = 'tag';
+  state.activeTag = tag;
+  state.page = 1;
+  render();
+}
+
+function tagHeaderHtml() {
+  const info = TAG_INDEX.get(state.activeTag);
+  const label = info ? info.label : state.activeTag;
+  const kind = info ? info.kind : 'Tag';
+  return '<div class="tag-head"><span class="tag-kind">' + escapeHtml(kind) + '</span>' +
+    '<h2>' + escapeHtml(label) + '</h2>' +
+    '<a class="btn" href="#/">← Toutes les galeries</a></div>';
 }
 
 function renderFilters() {
@@ -195,6 +256,7 @@ function render() {
   state.page = Math.min(Math.max(1, state.page), totalPages);
   const slice = list.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
   const parts = [];
+  if (state.view === 'tag') parts.push(tagHeaderHtml());
   parts.push('<div class="toolbar"><span class="count">' + list.length + ' résultat(s)</span>' + sortSelect() + '</div>');
   if (!slice.length) {
     parts.push('<div class="empty"><p>Aucun résultat.</p><p class="muted">Modifie la recherche ou les filtres, ou ajoute des favoris.</p></div>');
@@ -295,13 +357,31 @@ function renderDetail(id) {
     '</div></div>' +
     '<h3 class="pages-title">Pages (' + e.pages + ')</h3>' +
     '<div class="thumbs">' + thumbsHtml(e) + '</div>' +
+    relatedHtml(e) +
     '</div>';
 }
 
 function chipsHtml(values) {
   return values.map(function (v) {
-    return '<button class="chip" data-tag="' + escapeHtml(String(v).toLowerCase()) + '">' + escapeHtml(v) + '</button>';
+    return '<a class="chip" href="#/tag/' + encodeURIComponent(String(v).toLowerCase()) + '">' + escapeHtml(v) + '</a>';
   }).join('');
+}
+
+function relatedHtml(e) {
+  const scored = [];
+  LIBRARY.forEach(function (o) {
+    if (o.id === e.id) return;
+    let shared = 0;
+    e.tagSet.forEach(function (t) { if (o.tagSet.has(t)) shared++; });
+    if (shared > 0) scored.push({ entry: o, shared: shared });
+  });
+  scored.sort(function (a, b) {
+    return b.shared - a.shared || b.entry.favorites - a.entry.favorites;
+  });
+  const picks = scored.slice(0, 6).map(function (s) { return s.entry; });
+  if (!picks.length) return '';
+  return '<section class="related"><h3 class="pages-title">Galeries similaires</h3>' +
+    '<div class="grid">' + picks.map(cardHtml).join('') + '</div></section>';
 }
 
 function thumbsHtml(e) {

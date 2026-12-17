@@ -81,5 +81,58 @@ function buildLibrary() {
   return entries;
 }
 
-const LIBRARY = buildLibrary();
+// Fiches de séries de manga réelles : titres, auteurs, éditeurs et genres sont des informations factuelles.
+// Les nombres de pages, dates et favoris sont des valeurs de démonstration, et les images sont des visuels génériques.
+const REAL_MANGA = [
+  { title: 'One Piece', artist: 'Eiichiro Oda', group: 'Shueisha', tags: ['aventure', 'action', 'comédie', 'fantastique'], pages: 1056, palette: [205, 40] },
+  { title: 'Dragon Ball', artist: 'Akira Toriyama', group: 'Shueisha', tags: ['action', 'aventure', 'comédie', 'fantastique'], pages: 520, palette: [30, 355] },
+  { title: 'Naruto', artist: 'Masashi Kishimoto', group: 'Shueisha', tags: ['action', 'aventure', 'fantastique'], pages: 700, palette: [25, 200] },
+  { title: 'Bleach', artist: 'Tite Kubo', group: 'Shueisha', tags: ['action', 'surnaturel', 'fantastique'], pages: 686, palette: [15, 250] },
+  { title: "L'Attaque des Titans", artist: 'Hajime Isayama', group: 'Kodansha', tags: ['action', 'drame', 'mystère', 'fantastique'], pages: 139, palette: [10, 35] },
+  { title: 'Death Note', artist: 'Tsugumi Ohba & Takeshi Obata', group: 'Shueisha', tags: ['mystère', 'surnaturel', 'drame'], pages: 108, palette: [270, 220] },
+  { title: 'Fullmetal Alchemist', artist: 'Hiromu Arakawa', group: 'Square Enix', tags: ['aventure', 'action', 'fantastique', 'drame'], pages: 108, palette: [45, 195] },
+  { title: 'Hunter × Hunter', artist: 'Yoshihiro Togashi', group: 'Shueisha', tags: ['aventure', 'action', 'fantastique'], pages: 400, palette: [120, 300] },
+  { title: 'Demon Slayer', artist: 'Koyoharu Gotouge', group: 'Shueisha', tags: ['action', 'surnaturel', 'historique', 'drame'], pages: 205, palette: [160, 20] },
+  { title: 'Jujutsu Kaisen', artist: 'Gege Akutami', group: 'Shueisha', tags: ['action', 'surnaturel', 'école'], pages: 271, palette: [285, 190] },
+  { title: 'Chainsaw Man', artist: 'Tatsuki Fujimoto', group: 'Shueisha', tags: ['action', 'surnaturel', 'comédie', 'drame'], pages: 97, palette: [350, 50] },
+  { title: 'Berserk', artist: 'Kentaro Miura', group: 'Hakusensha', tags: ['action', 'drame', 'fantastique', 'horreur'], pages: 374, palette: [0, 210] },
+  { title: 'Vinland Saga', artist: 'Makoto Yukimura', group: 'Kodansha', tags: ['historique', 'action', 'aventure', 'drame'], pages: 220, palette: [190, 35] },
+  { title: 'Monster', artist: 'Naoki Urasawa', group: 'Shogakukan', tags: ['mystère', 'drame'], pages: 162, palette: [215, 330] },
+  { title: 'Slam Dunk', artist: 'Takehiko Inoue', group: 'Shueisha', tags: ['sport', 'comédie', 'école'], pages: 276, palette: [15, 45] },
+  { title: 'Spy × Family', artist: 'Tatsuya Endo', group: 'Shueisha', tags: ['comédie', 'action', 'tranche de vie'], pages: 96, palette: [340, 150] },
+  { title: 'Détective Conan', artist: 'Gosho Aoyama', group: 'Shogakukan', tags: ['mystère', 'comédie', 'école'], pages: 1100, palette: [225, 5] },
+  { title: 'My Hero Academia', artist: 'Kohei Horikoshi', group: 'Shueisha', tags: ['action', 'école', 'fantastique'], pages: 430, palette: [200, 55] }
+];
+
+function buildRealEntries() {
+  return REAL_MANGA.map(function (m, i) {
+    const id = 500001 + i * 37;
+    const entry = {
+      id: id,
+      title: m.title,
+      parody: 'Original',
+      group: m.group,
+      artist: m.artist,
+      characters: [],
+      tags: m.tags.slice(),
+      language: 'Français',
+      pages: m.pages,
+      favorites: 5000 + ((i * 7919) % 60000),
+      uploaded: new Date(Date.UTC(2026, 11, 17 - i)).toISOString(),
+      palette: m.palette
+    };
+    entry.tagSet = new Set([entry.parody, entry.artist, entry.group, entry.language]
+      .concat(entry.tags)
+      .filter(Boolean)
+      .map(function (t) { return String(t).toLowerCase(); }));
+    entry.haystack = [entry.title, entry.artist, entry.group, entry.parody, entry.language]
+      .concat(entry.tags)
+      .concat([String(id)])
+      .join(' ')
+      .toLowerCase();
+    return entry;
+  });
+}
+
+const LIBRARY = buildLibrary().concat(buildRealEntries());
 const LIBRARY_BY_ID = new Map(LIBRARY.map(function (e) { return [e.id, e]; }));

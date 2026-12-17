@@ -12,14 +12,15 @@ Application web front-only (HTML/CSS/JS vanilla, zéro dépendance, zéro build)
 ## Fonctionnalités
 
 - Grille de couvertures avec titre, tags, nombre de pages, date, nombre de favoris.
-- Recherche instantanée (titre, artiste, groupe, parodie, personnages, tags, id).
-- Filtres par tags cumulables (clic sur un chip n'importe où), barre de filtres actifs avec suppression.
+- Recherche instantanée (titre, artiste, groupe, parodie, personnages, tags, id). Plusieurs mots = tous doivent être présents ; `-mot` exclut les résultats qui contiennent `mot` (ex. `lune -horreur`).
+- Filtres par tags cumulables (clic sur un chip dans les cartes ou la barre de filtres), barre de filtres actifs avec suppression.
+- Pages de tags : `#/tag/<nom>` liste toutes les galeries qui portent ce tag, cet artiste, ce groupe, cette parodie, ce personnage ou cette langue. Les chips de la page détail sont des liens vers ces pages.
 - Tri : récents, populaires, titre A–Z, nombre de pages.
 - Pagination (24 par page).
-- Page détail : couverture, métadonnées, toutes les vignettes de pages (clic = ouvre le lecteur à cette page).
+- Page détail : couverture, métadonnées, toutes les vignettes de pages (clic = ouvre le lecteur à cette page), section « Galeries similaires » (les 6 galeries qui partagent le plus de tags, classées par nombre de tags communs puis par favoris).
 - Lecteur : mode page par page (zones cliquables gauche/droite, flèches clavier) ou défilement continu ; reprise automatique à la dernière page lue (par galerie, en localStorage).
 - Favoris persistants (localStorage), vue Favoris.
-- Routage par hash : `#/`, `#/favorites`, `#/g/<id>`, `#/g/<id>/read/<page>` — les liens sont partageables et le bouton retour du navigateur fonctionne.
+- Routage par hash : `#/`, `#/favorites`, `#/tag/<tag>`, `#/g/<id>`, `#/g/<id>/read/<page>` — les liens sont partageables et le bouton retour du navigateur fonctionne.
 
 ## Remplacer les données d'exemple
 
